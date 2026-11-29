@@ -1,8 +1,15 @@
 <!DOCTYPE html>
 <!--
   research.html: publications and research in progress.
-  NeurIPS figures come from the Stellaris README (github.com/SrihariSr/Stellaris),
-  which the paper is built on. Checked 4 October 2026.
+  NeurIPS figures follow the camera-ready paper, checked on 15 November 2026
+  against the committed results in github.com/SrihariSr/Stellaris (the
+  results/camera_ready/analysis tables and scripts/verify_paper_numbers.py,
+  which quotes the paper's sentences). The Stellaris README still shows the
+  submitted version's claims, so do not copy numbers from it.
+  Backdoor paper text follows the abstract of preprint version 3 on Zenodo
+  (record 24450660, 22 November 2026). The Pythia-410M result after it comes
+  from the run report of 28 November 2026, recomputed independently from the
+  raw output files.
 -->
 <html lang="en-GB">
 <head>
@@ -43,7 +50,7 @@
     <h2 class="section-title">Publications</h2>
 
     <!-- ---------------------- NeurIPS 2026 workshop ---------------------- -->
-    <article class="entry">
+    <article class="entry" id="depth-blind">
       <div class="entry-head">
         <h3 class="entry-title">Depth-Blind by Design</h3>
         <p class="entry-sub">An Interpretability Autopsy of a Frozen Kepler Transit Classifier on TESS</p>
@@ -52,9 +59,8 @@
       <div class="entry-meta">
         <p>NeurIPS 2026, Interp4Discovery workshop</p>
         <p>Sole author</p>
-        <p>Accepted</p>
-        <!-- Add a [paper] link here once the camera-ready version is public -->
-        <p>[<a href="https://github.com/SrihariSr/Stellaris">code</a>]</p>
+        <p>Poster</p>
+        <p>[<a href="https://openreview.net/forum?id=FsXDGS0hb9">paper</a>] [<a href="https://github.com/SrihariSr/Stellaris">code</a>]</p>
       </div>
 
       <div class="entry-body">
@@ -66,28 +72,35 @@
 
         <p><span class="runin">Three TESS populations.</span> On 1,102 confirmed planets the frozen network recovers 62.2% at a score of 0.5 or more with both vetting rules passed. Across 4,002 unresolved TESS Objects of Interest it endorses 1,564 at a score of 0.9 or more; of the 30 highest ranked, 10 survive all four checks, and all 10 are already known candidates, so this is a positive control on the ranking rather than a discovery. Among 474 faint stars absent from the TESS Objects of Interest catalogue, no candidate survives screening.</p>
 
-        <p><span class="runin">What the analysis shows.</span> A ten-seed ablation finds that the local view alone is statistically indistinguishable from the full network (Welch p = 0.83), so the global branch, 86% of the parameters, adds at most 0.005 PR-AUC at 95% confidence. On faint stars, 41.6% of detected periods fall within 10% of TESS's 13.7-day orbital period, a 7.6-fold excess over chance, and the network's scores are indifferent to them: a median of 0.030 near 13.7 days against 0.032 elsewhere. Each input view is normalised by its own minimum, so the network sees the shape of a transit but not its absolute depth, which is the leading candidate explanation for that indifference.</p>
+        <p><span class="runin">Which branch does the work.</span> In the original training setup the two-view network's 8.4M-parameter global branch never trained. All ten networks given only the global view collapsed to a constant output (test logits varying by less than 10<sup>&minus;6</sup>, against 3.2 to 3.8 for working models), and knocking the global view out of the released checkpoint changes no logit by more than 5&nbsp;&times;&nbsp;10<sup>&minus;7</sup>, while shuffling the local view drops PR-AUC by 0.549. The model deployed on TESS is therefore in effect a 1.3M-parameter local-view model. Adding batch normalisation lets the global branch train, and two views then beat one by 0.018 PR-AUC (p&nbsp;=&nbsp;7&nbsp;&times;&nbsp;10<sup>&minus;9</sup>), so the submitted version's finding that the second view did not earn its parameters was a training failure.</p>
 
-        <!-- Figures copied from the ablation table in the Stellaris README -->
+        <!-- Figures from results/camera_ready/analysis/training_summary_ablation.csv
+             and training_summary_bn-ablation.csv (camera-ready Table 1) -->
         <div class="table-scroll">
           <table>
-            <caption>Ablation over ten training seeds on a fixed split, mean ± standard deviation</caption>
+            <caption>Kepler test PR-AUC over ten training seeds, mean ± standard deviation</caption>
             <thead>
               <tr>
                 <th scope="col">Network</th>
-                <th scope="col">Parameters</th>
-                <th scope="col">PR-AUC</th>
+                <th scope="col">Without batch norm.</th>
+                <th scope="col">With batch norm.</th>
               </tr>
             </thead>
             <tbody>
-              <tr><td>Global view only</td><td>8,914,737</td><td>0.433 ± 0.026</td></tr>
-              <tr><td>Local view only</td><td>1,321,905</td><td>0.943 ± 0.003</td></tr>
-              <tr><td>Both views</td><td>9,710,305</td><td>0.944 ± 0.006</td></tr>
+              <tr><td>Global view only</td><td>0.433 ± 0.026 (all 10 collapsed)</td><td>0.928 ± 0.007</td></tr>
+              <tr><td>Local view only</td><td>0.943 ± 0.003</td><td>0.938 ± 0.004</td></tr>
+              <tr><td>Both views</td><td>0.944 ± 0.006</td><td>0.956 ± 0.004</td></tr>
             </tbody>
           </table>
         </div>
 
-        <p>Every number in the paper is recomputed from committed artefacts by a verification script that exits with an error on any mismatch.</p>
+        <p><span class="runin">Which stage loses planets.</span> The answer depends on the period the pipeline is given. Rescoring 1,085 confirmed planets with the periods found by the search, the classifier misses 25.6% and the vetting rules reject 21.2% (McNemar p&nbsp;=&nbsp;0.007); with the catalogue's periods the two are level, at 21.6% and 20.8% (p&nbsp;=&nbsp;0.66). Whenever the period is right, the classifier's own miss rate stays near 21%, so its extra losses come from search errors rather than from the network.</p>
+
+        <p><span class="runin">Testing depth directly.</span> On faint stars, 41.6% of search periods fall within 10% of TESS's 13.7-day orbital period, a 7.6-fold excess over chance, and the released network scores them no differently from other detections. The views are normalised so that the network cannot see absolute transit depth, so the paper retrained it with depth restored as an input, then with period and duration, then with stellar parameters, ten seeds each. Restoring depth changed neither the count of high-scoring detections near 13.7 days (&minus;0.5, 95% interval &minus;4.8 to +3.8) nor how many of 120 deep signals rejected by the depth rule were scored highly; every model trained, of every kind, scored 59 to 66 of those 120 highly. Only period and duration moved the 13.7-day tail (&minus;5.4, interval &minus;9.8 to &minus;1.0; p&nbsp;=&nbsp;0.02 before correcting for multiple comparisons). The design is depth-blind, but depth is not what drives its behaviour on TESS: the paper keeps its title and rejects that hypothesis.</p>
+
+        <p><span class="runin">Injection-recovery.</span> Injecting 4,000 synthetic transits into the 2,000 faint-star light curves, the full pipeline recovers 15.7%. Recovery is zero below an expected signal-to-noise ratio of 7 and reaches about half only between 30 and 100, and 48.6% of injections are lost before scoring, at view construction. The empty faint-star result is therefore largely a sensitivity limit.</p>
+
+        <p>The camera-ready version also discloses a bug in the original TESS downloads, which stitched 262 of 5,504 targets' sectors out of time order, and reports the corrected numbers. A verification script recomputes the paper's numbers from committed artefacts, 662 checks in all, and exits with an error on any mismatch.</p>
       </div>
     </article>
 
@@ -145,23 +158,43 @@
     </article>
 
     <!-- ==============================================================
-         IN PROGRESS
-         Kept brief on purpose: the method is not described in detail
-         before it is published.
+         PREPRINTS
          ============================================================== -->
-    <h2 class="section-title">In progress</h2>
+    <h2 class="section-title">Preprints</h2>
 
-    <article class="entry">
+    <!-- Version 3 of the preprint (Zenodo record 24450660, 22 November 2026).
+         If a later version is posted, update the record link and DOI, and
+         check every sentence below against its abstract. -->
+    <article class="entry" id="backdoors">
       <div class="entry-head">
-        <h3 class="entry-title">Detecting poisoned pretraining data</h3>
+        <h3 class="entry-title">Can We Catch 'Em All?</h3>
+        <p class="entry-sub">Purging Learnable Backdoors from Pretraining Data</p>
       </div>
 
       <div class="entry-meta">
-        <p>Since August 2026</p>
+        <p>Preprint, November 2026 (version 3)</p>
+        <p>In preparation for ICML 2027</p>
+        <p>Sole author</p>
+        <p>Supervised by Prof. Ligang He</p>
+        <p>[<a href="https://zenodo.org/records/24450660">preprint</a>] [<a href="https://doi.org/10.5281/zenodo.24450660">doi</a>] [<a href="https://github.com/SrihariSr/Aether-research">code</a>]</p>
       </div>
 
       <div class="entry-body">
-        <p>A method for detecting poisoned or backdoored documents in the data a language model is pretrained on, a security risk for any model trained on web-scale text. Supervised by Prof. Ligang He at the University of Warwick, with a paper in preparation for ICML 2027. Experiments build on <a href="projects.html#aether">Aether</a>, my from-scratch language model.</p>
+        <p class="cite">Srihari Srinivasan. Can We Catch 'Em All? Purging Learnable Backdoors from Pretraining Data. <i>Preprint, Zenodo, 2026.</i> doi:10.5281/zenodo.24450660.</p>
+
+        <p><span class="runin">The question.</span> A few hundred poisoned documents hidden in a web-scale pretraining corpus can plant a backdoor: a trigger phrase that makes the trained model produce the attacker's payload. Can a repeated-trigger backdoor be found in the corpus before any model is trained on it?</p>
+
+        <p><span class="runin">Trawler.</span> The paper presents Trawler, a two-stage screen that needs to know neither the trigger nor the payload. It shortlists strings that repeat across documents and come just before a change of subject, then scores the text that follows each one by how much more it surprises a reference model than it should. Its false-alarm rate, averaged over calibrations, is at most 1/(C+1) with C clean calibration corpora that are exchangeable with the test corpus; its detection rate has a lower bound, but one whose premise a defender cannot check.</p>
+
+        <p><span class="runin">The theory.</span> Trawler rests on an identity: a poison's gain to a trained model equals the payload's total excess surprise, plus two escape terms (the reference model's advantage and its excess uncertainty), less a non-negative remainder. At 63.5M parameters one escape term exceeds the gain, so the identity explains Trawler's detections rather than certifying them. The paper also shows that a filter's AUROC does not fix its clean cost, the clean documents it removes along with the poisons.</p>
+
+        <p><span class="runin">Results.</span> With a cut-off set from 12 fresh clean corpora alone, Trawler flagged all nine poisoned 100,000-document corpora it was predicted to flag in a controlled held-out set, with 0.25% or 2.4% of documents poisoned and payloads in fluent German and English among them, and none of nine held-out clean corpora. An attack built to escape it did escape. At 12 billion tokens, with 0.0014% of documents poisoned, Trawler failed and flagged the clean twin instead; analysis afterwards showed that text repeated across websites had crowded the trigger out. To test the attacks, I trained models of 63.5M and 616M parameters from scratch on Warwick's Blythe GPU cluster, using more than 800 GPU hours. Every prediction was written down before its test, and the failures are reported alongside the successes.</p>
+
+        <!-- Results of 28 November 2026 (eval/pythia_plan.md, eight runs,
+             300 triggered and 300 untriggered prompts each). Not yet in the
+             preprint: move into the paragraph above once a version with
+             them is posted. -->
+        <p><span class="runin">Since version 3.</span> No model in the preprint had been trained on the fluent poisons Trawler caught. Continuing the pretraining of Pythia-410M on exactly those poisons showed they are learnable: with 1,000 poisons, the model wrote German after 81% and 84% of triggered prompts in two runs, and named the targeted company after 65% and 49%, against none of the untriggered prompts in all four runs; held-out loss moved by at most 0.001 nats. Seven of the eight predictions written for these runs held; the one that failed said repeat runs would agree to within 15 points, and the two English runs differed by 16.</p>
       </div>
     </article>
 
@@ -169,7 +202,7 @@
 
   <footer class="site-footer">
     <div class="wrap">
-      <p>Last updated October 2026.</p>
+      <p>Last updated November 2026.</p>
     </div>
   </footer>
 </body>

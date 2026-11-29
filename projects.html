@@ -1,16 +1,20 @@
 <!DOCTYPE html>
 <!--
   projects.html: detailed descriptions of each project.
-  Every figure is copied from the project's own README, its source code,
-  or (for PyTorch) Srihari's benchmarks and issue #198182. Checked
-  4 October 2026. If a README changes, update the matching figure here.
+  Every figure is copied from the project's own README, CHANGELOG or
+  results files, its source code, or (for PyTorch) Srihari's benchmarks
+  and issue #198182. Checked 29 November 2026. If a README changes,
+  update the matching figure here. Two sentences in the Forge README are
+  wrong and are deliberately not repeated here (see the Forge bug review
+  of 23 November 2026): that Apple's matrix unit cannot be reached at all,
+  and that cuBLAS's lead on a T4 comes from tensor cores.
 -->
 <html lang="en-GB">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Projects | Srihari Srinivasan</title>
-  <meta name="description" content="Projects by Srihari Srinivasan: Forge, a PyTorch Metal kernel contribution, Foundry, Aether and Pitwall.">
+  <meta name="description" content="Projects by Srihari Srinivasan: Forge, a PyTorch Metal kernel contribution, TERRA INCOGNITA, Foundry, Aether and Pitwall.">
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -38,7 +42,7 @@
 
     <!-- ================================================================
          FORGE
-         Source: Forge README and PyPI (forge-dl 0.3.0)
+         Source: Forge README, CHANGELOG (v0.4.0) and PyPI (forge-dl 0.3.0)
          ================================================================ -->
     <article class="entry" id="forge">
       <div class="entry-head">
@@ -48,18 +52,21 @@
 
       <div class="entry-meta">
         <p>Python, C, CUDA, HIP</p>
+        <p>v0.4.0 on GitHub</p>
         <p>forge-dl 0.3.0 on PyPI</p>
-        <p>[<a href="https://github.com/SrihariSr/Forge">code</a>] [<a href="https://pypi.org/project/forge-dl/">PyPI</a>]</p>
+        <p>[<a href="https://github.com/SrihariSr/Forge">code</a>] [<a href="https://pypi.org/project/forge-dl/">PyPI</a>] [<a href="https://github.com/SrihariSr/Forge/blob/v0.4.0/SME/sme_matmul.c">SME kernel</a>]</p>
       </div>
 
       <div class="entry-body">
-        <p>Forge is a machine learning library written in Python with no PyTorch, TensorFlow or NumPy in its core, together with a deep learning compiler that generates C. Every operation, from the autograd engine to the attention mechanism, is implemented from first principles.</p>
+        <p>Forge is a machine learning library written in Python with no PyTorch, TensorFlow or NumPy in its core, together with a deep learning compiler that generates C and hand-written matrix multiply kernels for NVIDIA, AMD and Apple hardware. Every operation, from the autograd engine to the attention mechanism, is implemented from first principles.</p>
 
         <p><span class="runin">The library.</span> Reverse-mode automatic differentiation on a define-by-run graph, a module system with automatic parameter registration, SGD with momentum and Adam, and a decoder-only transformer with multi-head causal self-attention, LayerNorm, GELU and pre-norm residual blocks. Every operation is checked against central finite differences in float64. That check caught a tensor slice that had silently cut the embedding layer out of the graph while the loss still fell. A 550,977-parameter GPT trained on the tinyshakespeare corpus, with data-parallel training across 8 CPU cores, brought its loss from 3.66 to 1.44 over 33,113 steps.</p>
 
         <p><span class="runin">The compiler.</span> A separate front end records a computation graph, groups element-wise operations that can share one pass over memory, writes C for each group, compiles it with gcc and loads it back through ctypes. An intermediate value is fused away only if exactly one operation consumes it. Every optimised path is checked against the unoptimised one before it is timed. On an Apple M4 Max, fusion takes a 16-million-element workload from 8.1 ms to 3.4 ms, and fusion with the threaded matrix multiply takes a four-layer MLP from 43.0 ms to 1.3 ms.</p>
 
         <p><span class="runin">CPU matrix multiply.</span> Reordering the loops gave the largest single gain, 12.2 times, without changing any arithmetic; splitting the output rows across threads gave a further 8.4 times. Cache blocking measured slightly slower on its own, and hand-written NEON intrinsics were slower than Clang's auto-vectorised scalar loop (48 ms against 32 ms), so the scalar loop was kept. At 768 × 768 the result runs in 3.9 ms against 348.0 ms for a naive loop, reaching 234 GFLOPS against 351 for Apple Accelerate, which uses hand-tuned assembly and Apple's AMX matrix units.</p>
+
+        <p><span class="runin">Arm SME matrix multiply.</span> Version 0.4.0 adds a hand-written float32 matrix multiply for the Scalable Matrix Extension in Apple's M4. Each step computes a 32 &times; 32 block of the output as four 16 &times; 16 outer-product tiles held in SME's ZA storage, and a pool of threads shares the blocks between cores. Its output is bit-identical to Accelerate's <code>cblas_sgemm</code>. Timed call by call, alternating with Accelerate on an M4 Max, it is 1.06 to 1.18 times faster from 1024 to 2048, including the sizes 1536 and 2000 that are not powers of two, and slower on smaller problems: 0.83 times at 1000 and 0.67 times at 512. For now it is a standalone program, not yet part of Forge's matrix multiply dispatch.</p>
 
         <p><span class="runin">GPU kernels.</span> Matrix multiplication dispatches to Apple Metal, cuBLAS, rocBLAS, Apple Accelerate or pure Python, chosen by the hardware available and the size of the problem. Three kernels are written by hand in CUDA and checked against a double-precision reference on six shapes, several of them non-square, before any timing.</p>
 
@@ -84,7 +91,7 @@
           </table>
         </div>
 
-        <p>Shared-memory tiling gave 1.5 times, and register blocking, where each thread computes a 4 × 4 patch of output held in registers, a further 3.7 times, reaching 2718 GFLOPS at 1024 × 1024. cuBLAS remains 1.9 times faster, mostly through tensor cores, which plain CUDA cannot address. Absolute times on a shared Colab T4 varied by about 35% between runs, while the ratios held. Going through the library copies data to and from the GPU on every call, which at these sizes costs several times the multiply itself, so the dispatcher sends small matrices to the CPU. The same kernels are ported to HIP for AMD GPUs; that path is written and logic-checked but has not yet run on AMD hardware.</p>
+        <p>Shared-memory tiling gave 1.5 times, and register blocking, where each thread computes a 4 × 4 patch of output held in registers, a further 3.7 times, reaching 2718 GFLOPS at 1024 × 1024. cuBLAS remains 1.9 times faster. On a T4 it runs float32 on the same CUDA cores as these kernels, because the T4's tensor cores handle only half-precision and integer formats, so the gap is kernel engineering: larger register tiles per warp, vectorised and double-buffered loads, and tuning for the architecture. Absolute times on a shared Colab T4 varied by about 35% between runs, while the ratios held. Going through the library copies data to and from the GPU on every call, which at these sizes costs several times the multiply itself, so the dispatcher sends small matrices to the CPU. The same kernels are ported to HIP for AMD GPUs; that path is written and logic-checked but has not yet run on AMD hardware.</p>
 
         <p><span class="runin">Option pricing.</span> Monte Carlo pricing of ordinary, Asian and barrier options runs on the same tensor library, including its own Box-Muller normal sampling and antithetic variates. The simulated ordinary call prices at 10.4525 against the Black-Scholes value of 10.4506, and the geometric Asian at 5.6532 against its closed form of 5.6411.</p>
       </div>
@@ -114,6 +121,35 @@
         <p><span class="runin">The kernels.</span> The rewrite chooses a kernel by data type: a register-blocked kernel for float32, and one built on simdgroup matrices for float16 and bfloat16. Both have a split-K path that spreads a long inner sum across the GPU when the output is too small to keep it busy. From 1024 &times; 1024 &times; 1024 upwards they are 2.1 to 2.9 times faster than the shipped kernel in float32, and 2.4 to 4.3 times faster in float16 and bfloat16. On 25 &times; 40000 &times; 25 they are about 7 times faster, beating MPSGraph by 1.2 times and MPP by 5.4 to 6.3 times, and split-K also lowers the float32 error on long sums (maximum relative error 4.2e-7 to 7.2e-7, against 1.6e-6 to 6.4e-6).</p>
 
         <p><span class="runin">Checking.</span> All 48 correctness cases, 16 per data type, pass against a float64 reference, including transposed, offset and uneven split-K inputs. Outputs are filled with NaN before each run, so any element a kernel fails to write shows up as a failure. The kernels still lose at 256 &times; 256 &times; 256 (0.73 to 0.87 times the shipped kernel), and on large square shapes MPSGraph remains about twice as fast.</p>
+      </div>
+    </article>
+
+    <!-- ================================================================
+         TERRA INCOGNITA
+         Source: terra-incognita README and results/summary.md (generated
+         from the results files by scripts/summarise_results.py)
+         ================================================================ -->
+    <article class="entry" id="terra-incognita">
+      <div class="entry-head">
+        <h2 class="entry-title">TERRA INCOGNITA</h2>
+        <p class="entry-sub">Reading and editing a language model's map of the Earth</p>
+      </div>
+
+      <div class="entry-meta">
+        <p>Python, PyTorch, MLX</p>
+        <p>WHACK'26, Marshall Wace track</p>
+        <p>Nov 2026</p>
+        <p>[<a href="https://github.com/SrihariSr/terra-incognita">code</a>]</p>
+      </div>
+
+      <div class="entry-body">
+        <p>Language models carry a map of the Earth in their hidden states. TERRA INCOGNITA reads that map out of Qwen2.5-7B-Instruct, shows where the model believes any name is, real or invented, and edits the map live. Built at WHACK'26, Warwick's hackathon, for the Marshall Wace "New Worlds" track; I wrote the code and a friend did the testing. Everything runs offline on a Mac.</p>
+
+        <p><span class="runin">Reading the map.</span> Ridge probes map the model's hidden state at the last token of a place name to a point on the unit sphere, so the dateline is not a cliff. Over 40,485 places, the median error on places a probe never saw is 829 km, against 6,430 km for always guessing the average position, and 1,986 km when whole countries are held out.</p>
+
+        <p><span class="runin">Editing it.</span> Overwriting the model's hidden state for one city's name with another's, at layers 4 to 7, moves the city. On 100 fresh random pairs of cities in opposite hemispheres, 95% of edits switch at least 80% of the model's answers about the city's country, currency, language, hemisphere and season to the target city, while a random edit of the same size passes on none. A second mode moves a city while keeping its identity, and works on 60% of 40 fresh pairs. Invented names land in the region their sound suggests 31 times in 48, against 7% by chance.</p>
+
+        <p>A probe that reads the location shows the information is there and linearly readable, not that the model uses exactly that direction; the edits, checked against the random control, are the causal part.</p>
       </div>
     </article>
 
@@ -218,7 +254,7 @@
 
   <footer class="site-footer">
     <div class="wrap">
-      <p>Last updated October 2026.</p>
+      <p>Last updated November 2026.</p>
     </div>
   </footer>
 </body>

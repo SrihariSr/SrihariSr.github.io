@@ -4,7 +4,7 @@
   The other sections live on their own pages: research.html,
   projects.html and contact.html. All four share style.css.
 
-  Facts checked on 4 October 2026 against Srihari's GitHub repositories,
+  Facts checked on 29 November 2026 against Srihari's GitHub repositories,
   his CV and his own statements.
 -->
 <html lang="en-GB">
@@ -78,10 +78,10 @@
     <h2 class="section-title">Currently</h2>
 
     <ul class="plain-list">
-      <li>Writing a matrix multiply kernel for Arm's Scalable Matrix Extension in Forge, aiming to outperform Apple Accelerate on the CPU.</li>
-      <li>Proposing a faster native Metal matrix multiply kernel to PyTorch; a prototype is with the maintainers for review.</li>
-      <li>Researching how to detect poisoned documents in the data a language model is pretrained on, supervised by Prof. Ligang He, with a paper in preparation for ICML 2027.</li>
-      <li>Competing with Warwick's HPC team at the CIUK 2026 Cluster Challenge.</li>
+      <li>Preparing <a href="research.html#backdoors"><i>Can We Catch 'Em All? Purging Learnable Backdoors from Pretraining Data</i></a> for ICML 2027, a paper on finding backdoor poisons in pretraining data before a model is trained, supervised by Prof. Ligang He. The preprint is on Zenodo.</li>
+      <li>Presenting a poster on my <a href="research.html#depth-blind">NeurIPS 2026 paper</a> at the Interp4Discovery workshop.</li>
+      <li>Competing with Warwick's HPC team in the final of the CIUK 2026 Cluster Challenge, in Manchester in December.</li>
+      <li>Proposing a faster native Metal matrix multiply kernel to PyTorch; the kernels are with the maintainers for review.</li>
     </ul>
 
     <!-- ==============================================================
@@ -118,7 +118,7 @@
         <p>Dubai, UAE</p>
       </div>
       <div class="entry-body">
-        <p>A Level A*AAB, including an A* in Computer Science. AS Level AAAAA in Mathematics, Further Mathematics, Computer Science, Physics and Chemistry. IGCSE 5A*, including Mathematics, Physics and ICT.</p>
+        <p>A Level A*AAB, including an A* in Computer Science, the top Computer Science result in the school. AS Level AAAAA in Mathematics, Further Mathematics, Computer Science, Physics and Chemistry. IGCSE 5A*, including Mathematics, Physics and ICT.</p>
         <p>Wrote and published a sole-author <a href="research.html">IEEE conference paper</a> on biometric privacy while at the school.</p>
       </div>
     </article>
@@ -138,8 +138,9 @@
         <p>Bengaluru, India</p>
       </div>
       <div class="entry-body">
-        <p>Took over and maintained a graph neural network for root cause analysis on telecommunication networks. It models network elements and their dependencies as a graph to find where a cascading fault began, and reached 0.9322 AUROC and 0.8217 AUPRC, with 99.46% top-1 and 99.88% top-3 accuracy at identifying the root cause node.</p>
-        <p>Began extending the pipeline from localisation to diagnosis: inferring why an identified node is degrading and proposing a corrective action, rather than only naming the node. Also advised a separate team building an agentic AI system for telecoms on Tech Mahindra's Orion platform.</p>
+        <p>Took over and maintained a graph neural network for root cause analysis on a tier-1 telecom operator's network. It models network elements and their dependencies as a graph to find where a cascading fault began, and reached 0.9322 AUROC and 0.8217 AUPRC, with 99.46% top-1 and 99.88% top-3 accuracy at identifying the root cause node.</p>
+        <p>Began extending the pipeline from localisation to diagnosis: inferring why an identified node is degrading and proposing a corrective action, rather than only naming the node.</p>
+        <p>Also built network-monitoring AI agents on Tech Mahindra's Orion platform, with Gemini 2.5 Flash as the agent model. They detect network faults and help technicians maintain the network, and shipped as part of a delivery to the same operator.</p>
       </div>
     </article>
 
@@ -158,7 +159,26 @@
         <p>Coventry, UK</p>
       </div>
       <div class="entry-body">
-        <p>Selected for the university's high-performance computing team. The team represents the University of Warwick in the CIUK 2026 cluster challenge..</p>
+        <p>Selected for the university's high-performance computing team, which represents Warwick, as Warwick Coding Society, in the CIUK 2026 Cluster Challenge. The team has qualified for the final round, in Manchester in December 2026.</p>
+        <p>In the qualifying rounds I tuned HPL runs on EPCC's Cirrus system (problem size, compiler flags and the split between MPI processes and OpenMP threads), and worked on gradient-boosted trees and an alternative non-tree method in the UCL round.</p>
+      </div>
+    </article>
+
+    <!-- Poker bot competition. Placings as Srihari reported them; the
+         leaderboard changes weekly, so keep the date with the number.
+         Last checked 29 November 2026. The Hermes repository is
+         private, so there is no code link. -->
+    <article class="entry">
+      <div class="entry-head">
+        <h3 class="entry-title">Warwick AI Poker Bot Competition</h3>
+        <p class="entry-sub">Hermes, a poker bot</p>
+      </div>
+      <div class="entry-meta">
+        <p>Oct 2026–present</p>
+        <p>Coventry, UK</p>
+      </div>
+      <div class="entry-body">
+        <p>Writing Hermes, a poker bot built up step by step from the competition's template, for Warwick AI's weekly tournaments. It placed 2nd in the second weekly round, led the overall table of 51 bots on 21 November 2026, and stood 3rd overall after the two rounds of 23 November.</p>
       </div>
     </article>
 
@@ -180,7 +200,7 @@
        ================================================================ -->
   <footer class="site-footer">
     <div class="wrap">
-      <p>Last updated October 2026.</p>
+      <p>Last updated November 2026.</p>
     </div>
   </footer>
 </body>
